@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BNF AI Trading System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #091020; --panel: #111a30; --panel-2: #16223e; --text: #e2e8f0;
+    --muted: #94a3b8; --gold: #f59e0b; --gold-soft: #fbbf24; --green: #22c55e;
+    --red: #ef4444; --blue: #3b82f6; --border: #1f2a4a; --ink: #0b1020;
+  }
+  html { font-size: 14px; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+    min-height: 100vh; padding-bottom: 70px;
+  }
+  a { color: var(--gold-soft); text-decoration: none; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 14px; }
+  header {
+    position: sticky; top: 0; z-index: 50; background: #0b1326;
+    border-bottom: 1px solid var(--border); backdrop-filter: blur(6px);
+  }
+  .nav-bar { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  .brand { font-weight: 900; letter-spacing: 0.06em; color: var(--gold); font-size: 18px; }
+  .brand span { color: var(--text); }
+  .tabs { display: flex; gap: 8px; flex: 1; overflow: auto; padding: 8px 0 6px; margin-left: 12px; }
+  .tab {
+    padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); font-size: 14px; cursor: pointer;
+    min-height: 46px; white-space: nowrap;
+  }
+  .tab.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  section { display: none; padding: 26px 0 90px; }
+  section.active { display: block; }
+  h2 { font-size: 20px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  h2 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .market {
+    display: flex; flex-direction: column; gap: 8px; padding: 14px;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2);
+    cursor: pointer; min-height: 110px;
+  }
+  .market.selected { border-color: var(--gold); background: #1c2642; }
+  .market .s { font-weight: 800; color: var(--gold-soft); font-size: 17px; }
+  .market .n { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: #0b1326; color: var(--text); font-size: 14px; min-height: 46px;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+  button {
+    width: 100%; padding: 12px; border-radius: 10px; border: 0; background: var(--gold);
+    color: var(--ink); font-weight: 900; font-size: 15px; cursor: pointer; min-height: 46px;
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .row { display: flex; gap: 10px; align-items: flex-end; }
+  .col { flex: 1; }
+  .chat {
+    height: 300px; border: 1px solid var(--border); border-radius: 12px;
+    background: #0b1326; overflow-y: auto; padding: 12px; display: flex;
+    flex-direction: column; gap: 10px; margin-bottom: 10px;
+  }
+  .bubble { padding: 10px 14px; border-radius: 12px; max-width: 82%; font-size: 14px; line-height: 1.5; }
+  .bubble.me { background: var(--gold); color: var(--ink); align-self: flex-end; border-bottom-right-radius: 2px; }
+  .bubble.bot { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
+  .typing { font-size: 12.5px; color: var(--muted); font-style: italic; }
+  .input-row { display: flex; gap: 8px; }
+  .input-row input { flex: 1; }
+  .loading {
+    display: none; align-items: center; gap: 12px; padding: 16px; border-radius: 12px;
+    border: 1px dashed var(--border); background: var(--panel-2); margin-bottom: 12px;
+  }
+  .bar { height: 8px; background: #1f2a4a; border-radius: 4px; flex: 1; overflow: hidden; position: relative; }
+  .bar .fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); width: 0%; transition: width 0.35s; }
+  .percent { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--gold); min-width: 36px; text-align: right; }
+  .signal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; margin-top: 12px;
+  }
+  .signal .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 900;
+  }
+  .badge.buy { background: #16452e; color: var(--green); border: 1px solid var(--green); }
+  .badge.sell { background: #5a1a1a; color: var(--red); border: 1px solid var(--red); }
+  .signal canvas { width: 100%; height: 150px; background: #0b1326; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; display: block; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .meta .item { font-size: 12.5px; color: var(--muted); }
+  .meta .item b { color: var(--text); }
+  .tv { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: #0b1326; border: 1px solid var(--border); color: var(--text);
+    padding: 10px 16px; border-radius: 10px; z-index: 100; display: none; font-size: 13px;
+  }
+  .strategies { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .strategy { padding: 14px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border); }
+  .strategy h3 { font-size: 14.5px; color: var(--gold); margin-bottom: 4px; }
+  .strategy p { font-size: 12.5px; color: var(--muted); }
+  .chip { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); margin-right: 6px; margin-bottom: 4px; }
+  footer { padding: 32px 0 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; text-align: center; }
+  .note { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+  @media (max-width: 600px) {
+    .row { flex-direction: column; }
+    .bubble { max-width: 92%; }
+    .tabs { margin-left: 0; padding-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="nav-bar">
+      <div class="brand">BNF<span>AI</span></div>
+      <div class="tabs">
+        <button class="tab active" onclick="show('home')">Home</button>
+        <button class="tab" onclick="show('assistant')">AI Assistant</button>
+        <button class="tab" onclick="show('live')">Live Signal</button>
+        <button class="tab" onclick="show('future')">Future Signal</button>
+        <button class="tab" onclick="show('chart')">Chart Analyzer</button>
+        <button class="tab" onclick="show('strategies')">Strategies</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Home / Markets -->
+  <section id="home" class="active">
+    <h2><span class="dot"></span>Live Markets &mdash; Real Forex</h2>
+    <p class="note" style="margin-bottom:12px">Pick a market to get the next-candle AI signal with chart picture.</p>
+    <div class="grid" id="markets-grid"></div>
+    <div id="live-panel"></div>
+  </section>
+
+  <!-- AI Assistant -->
+  <section id="assistant">
+    <h2><span class="dot"></span>AI Assistant</h2>
+    <div class="card">
+      <div class="chat" id="chat">
+        <div class="bubble bot">Hello! I am the BNF AI Assistant, built by BNF Organization (lead trader: Jayedul Islam). Ask me about live signals, future signals, chart analysis, or how to build a similar trading bot.</div>
+      </div>
+      <div class="input-row">
+        <input id="assist-input" placeholder="Type your message&hellip;" />
+        <button onclick="sendAssistant()">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Signal -->
+  <section id="live">
+    <h2><span class="dot"></span>Live Signal &mdash; Next Candle</h2>
+    <p class="note" style="margin-bottom:12px">All real markets. Click a market below &rarr; analysis runs with 100% loading &rarr; you get the next candle, entry and chart picture.</p>
+    <div class="grid" id="live-markets"></div>
+    <div id="live-result"></div>
+  </section>
+
+  <!-- Future Signal -->
+  <section id="future">
+    <h2><span class="dot"></span>Future Signal &mdash; Auto Generator</h2>
+    <div class="card">
+      <label>How many future signals do you want to generate?</label>
+      <select id="future-count">
+        <option value="5">5 signals</option>
+        <option value="10" selected>10 signals</option>
+        <option value="20">20 signals</option>
+      </select>
+      <button id="future-btn" onclick="generateFuture()">Generate Future Signals</button>
+    </div>
+    <div class="grid" id="future-list"></div>
+  </section>
+
+  <!-- Chart Analyzer -->
+  <section id="chart">
+    <h2><span class="dot"></span>AI Chart Analyzer</h2>
+    <div class="card">
+      <label>Upload chart screenshot / picture</label>
+      <input type="file" id="chart-file" accept="image/*" />
+      <div id="chart-preview" style="margin-top:8px"></div>
+      <label>Market name</label>
+      <input id="chart-market" placeholder="e.g. EUR/USD" />
+      <label style="margin-top:6px">
+        <input type="checkbox" id="chart-otc" /> This is an OTC chart
+      </label>
+      <button id="chart-btn" onclick="analyzeChart()">Analyze Chart</button>
+    </div>
+    <div id="chart-result"></div>
+  </section>
+
+  <!-- Strategies -->
+  <section id="strategies">
+    <h2><span class="dot"></span>BNF Strategy Library (Embedded)</h2>
+    <p class="note" style="margin-bottom:10px">Professional real-market strategies used by the signal engine.</p>
+    <div class="strategies">
+      <div class="strategy">
+        <h3>Price Action Reversal</h3>
+        <p>Trade reversal pin-bars and engulfing candles at key support/resistance levels on real forex pairs.</p>
+      </div>
+      <div class="strategy">
+        <h3>Breakout &amp; Retest</h3>
+        <p>Enter after a level breaks and price retests it &mdash; higher probability on M15/H1 timeframes.</p>
+      </div>
+      <div class="strategy">
+        <h3>SMC Order Block</h3>
+        <p>Smart Money Concepts: identify institutional order blocks and fair value gaps for entries.</p>
+      </div>
+      <div class="strategy">
+        <h3>Supply &amp; Demand</h3>
+        <p>Zone-based trading: sell at fresh supply zones, buy at fresh demand zones with confluence.</p>
+      </div>
+      <div class="strategy">
+        <h3>Fibonacci Confluence</h3>
+        <p>Combine Fib retracement levels with trend structure for precise entry and exit points.</p>
+      </div>
+      <div class="strategy">
+        <h3>Trendline Channel</h3>
+        <p>Trade bounces off ascending/descending trendlines; break of channel signals trend change.</p>
+      </div>
+    </div>
+    <div class="note">Chart Analyzer accepts real-market charts only; OTC charts are rejected by design.</div>
+  </section>
+
+  <footer>
+    Developed by <b>BNF Organization</b> &nbsp;|&nbsp; Lead Trader: <b>Jayedul Islam</b> &nbsp;|&nbsp; Telegram: <a href="https://t.me/JayedulTx99" target="_blank" rel="noopener">t.me/JayedulTx99</a><br>
+    <span class="note">AI-generated signals are for educational purposes only. Not financial advice. Trading involves risk.</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const BASE = "";
+  let selectedMarket = null;
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg; el.style.display = "block";
+    setTimeout(() => { el.style.display = "none"; }, 3000);
+  }
+
+  function show(id) {
+    document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    const btn = Array.from(document.querySelectorAll(".tab")).find(b => b.textContent.trim().toLowerCase().startsWith(id.charAt(0)) || b.getAttribute("onclick") === `show('${id}')`);
+    if (btn) btn.classList.add("active");
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Loading UI ---------- */
+  function showLoading(boxId, label) {
+    const box = document.getElementById(boxId);
+    box.innerHTML = `
+      <div class="loading">
+        <div><strong>${label}</strong></div>
+        <div class="bar"><div class="fill" id="bar-fill"></div></div>
+        <div class="percent" id="bar-pct">0%</div>
+      </div>`;
+    let pct = 0;
+    const fill = document.getElementById("bar-fill");
+    const pctEl = document.getElementById("bar-pct");
+    const iv = setInterval(() => {
+      pct += Math.random() * 14;
+      if (pct > 99) pct = 99;
+      fill.style.width = pct + "%";
+      pctEl.textContent = Math.floor(pct) + "%";
+    }, 120);
+    return iv;
+  }
+
+  function hideLoading(iv) {
+    clearInterval(iv);
+    const fill = document.getElementById("bar-fill");
+    const pctEl = document.getElementById("bar-pct");
+    if (fill) fill.style.width = "100%";
+    if (pctEl) pctEl.textContent = "100%";
+  }
+
+  /* ---------- Markets ---------- */
+  async function loadMarkets(containerId, onClick) {
+    try {
+      const res = await fetch(`${BASE}/api/markets`);
+      const data = await res.json();
+      const grid = document.getElementById(containerId);
+      grid.innerHTML = "";
+      (data.markets || []).forEach(m => {
+        const el = document.createElement("div");
+        el.className = "market";
+        el.innerHTML = `<div class="s">${m.symbol}</div><div class="n">${m.name}</div>`;
+        el.onclick = () => {
+          document.querySelectorAll(`#${containerId} .market`).forEach(x => x.classList.remove("selected"));
+          el.classList.add("selected");
+          selectedMarket = m;
+          onClick(m);
+        };
+        grid.appendChild(el);
+      });
+    } catch (e) {
+      toast("Could not load markets");
+    }
+  }
+
+  /* ---------- Assistant ---------- */
+  function addBubble(text, who) {
+    const chat = document.getElementById("chat");
+    const div = document.createElement("div");
+    div.className = "bubble " + who;
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  async function sendAssistant() {
+    const input = document.getElementById("assist-input");
+    const text = input.value.trim();
+    if (!text) return;
+    addBubble(text, "me");
+    input.value = "";
+    const bot = addBubble("", "bot");
+    try {
+      const res = await fetch(`${BASE}/api/assistant?message=${encodeURIComponent(text)}`);
+      const data = await res.json();
+      const reply = data.reply || "I didn't catch that. Try asking about a live signal!";
+      let i = 0;
+      const iv = setInterval(() => {
+        bot.textContent += reply[i];
+        if (i >= reply.length - 1) clearInterval(iv);
+        i++;
+        document.getElementById("chat").scrollTop = document.getElementById("chat").scrollHeight;
+      }, 18);
+    } catch (e) {
+      bot.textContent = "Assistant is temporarily unavailable. Please try again.";
+    }
+  }
+  document.getElementById("assist-input").addEventListener("keypress", function (e) {
+    if (e.key === "Enter") sendAssistant();
+  });
+
+  /* ---------- Live Signal ---------- */
+  function drawCandleChart(canvas, direction) {
+    const c = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    c.width = rect.width * dpr; c.height = rect.height * dpr;
+    c.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    const up = direction === "BUY";
+    c.fillStyle = "#0b1326"; c.fillRect(0, 0, w, h);
+    const n = 26;
+    let price = up ? h * 0.35 : h * 0.65;
+    for (let i = 0; i < n; i++) {
+      const o = price;
+      const change = (Math.random() - 0.5) * (up ? 5.5 : -5.5);
+      price = Math.max(10, Math.min(h - 10, price + change));
+      const x = (w / n) * i + (w / n) * 0.3;
+      const bw = (w / n) * 0.5;
+      c.fillStyle = price >= o ? "var(--green)" : "var(--red)";
+      c.fillRect(x, Math.min(o, price), bw, Math.abs(price - o) || 2);
+      c.strokeStyle = price >= o ? "var(--green)" : "var(--red)";
+      c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(x + bw / 2, Math.min(o, price)); c.lineTo(x + bw / 2, Math.max(6, Math.min(o, price) - 10)); c.stroke();
+      c.beginPath(); c.moveTo(x + bw / 2, Math.max(o, price)); c.lineTo(x + bw / 2, Math.min(h - 6, Math.max(o, price) + 10)); c.stroke();
+    }
+  }
+
+  async function analyzeLive(market) {
+    const panel = document.getElementById("live-panel");
+    panel.innerHTML = "";
+    const iv = showLoading("live-panel", "Analysing market via API");
+    try {
+      const res = await fetch(`${BASE}/api/live-signal`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ market: market.symbol }),
+      });
+      const data = await res.json();
+      hideLoading(iv);
+      panel.innerHTML = "";
+      const sig = data.signal;
+      const card = document.createElement("div");
+      card.className = "signal";
+      card.innerHTML = `
+        <div class="head">
+          <div><div style="font-size:12px;color:var(--muted)">${sig.market} &middot; Real Market</div><div style="font-weight:800;font-size:17px">${sig.name}</div></div>
+          <span class="badge ${sig.direction.toLowerCase()}">${sig.direction}</span>
+        </div>
+        <div style="margin-bottom:10px">${sig.analysis}</div>
+        <canvas id="sig-canvas"></canvas>
+        <div class="meta">
+          <div class="item"><b>Entry:</b> ${sig.entry}</div>
+          <div class="item"><b>Stop Loss:</b> ${sig.sl}</div>
+          <div class="item"><b>Take Profit:</b> ${sig.tp}</div>
+          <div class="item"><b>Next Candle:</b> ${sig.next_candle}</div>
+          <div class="item"><b>Timeframe:</b> ${sig.candle_time}</div>
+          <div class="item"><b>Confidence:</b> ${sig.confidence}%</div>
+        </div>
+        <div class="tv">
+          <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sig.tv)}" target="_blank" rel="noopener" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;text-align:center;font-size:13px">Open Chart on TradingView</a>
+        </div>
+        <div style="margin-top:8px;font-size:11.5px;color:var(--muted)">${sig.risk}</div>
+      `;
+      panel.appendChild(card);
+      setTimeout(() => drawCandleChart(document.getElementById("sig-canvas"), sig.direction), 50);
+    } catch (e) {
+      hideLoading(iv);
+      toast("Live signal analysis failed");
+    }
+  }
+
+  /* ---------- Future Signal ---------- */
+  async function generateFuture() {
+    const btn = document.getElementById("future-btn");
+    const count = document.getElementById("future-count").value;
+    btn.disabled = true;
+    const list = document.getElementById("future-list");
+    list.innerHTML = "";
+    const iv = showLoading("future-list", "Generating future signals");
+    try {
+      const res = await fetch(`${BASE}/api/future-signal`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count }),
+      });
+      const data = await res.json();
+      hideLoading(iv);
+      list.innerHTML = "";
+      (data.signals || []).forEach(s => {
+        const el = document.createElement("div");
+        el.className = "market";
+        el.innerHTML = `
+          <div class="s">${s.market}</div>
+          <div class="n">${s.direction} &middot; ${s.future_candle} &middot; ${s.time}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Confidence: ${s.confidence}%</div>
+        `;
+        el.style.borderLeft = "4px solid " + (s.direction === "BUY" ? "var(--green)" : "var(--red)");
+        list.appendChild(el);
+      });
+    } catch (e) {
+      hideLoading(iv);
+      toast("Future signal generation failed");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------- Chart Analyzer ---------- */
+  function analyzeChart() {
+    const file = document.getElementById("chart-file").files[0];
+    const market = document.getElementById("chart-market").value.trim() || "Real Market";
+    const otc = document.getElementById("chart-otc").checked;
+    const result = document.getElementById("chart-result");
+    result.innerHTML = "";
+    if (!file) { toast("Please upload a chart picture first"); return; }
+    const preview = document.getElementById("chart-preview");
+    preview.innerHTML = `<img src="${URL.createObjectURL(file)}" style="width:100%;max-height:220px;border-radius:10px;border:1px solid var(--border);margin-top:8px">`;
+
+    const iv = showLoading("chart-result", "Analysing chart picture (100% loading)");
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = async () => {
+      try {
+        const res = await fetch(`${BASE}/api/chart-analyzer`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ market, image: reader.result, otc }),
+        });
+        const data = await res.json();
+        hideLoading(iv);
+        result.innerHTML = "";
+        if (!data.ok) {
+          result.innerHTML = `<div class="card" style="border-color:var(--red)"><div style="color:var(--red);font-weight:800">${data.error}</div><div style="font-size:12.5px;color:var(--muted);margin-top:6px">Upload a chart from a REAL market (forex/commodity), not an OTC pair.</div></div>`;
+          return;
+        }
+        const card = document.createElement("div");
+        card.className = "signal";
+        card.innerHTML = `
+          <div class="head"><div><div style="font-size:12px;color:var(--muted)">Chart Analyzer</div><div style="font-weight:800;font-size:16px">${data.market} &middot; Real Market</div></div><span class="badge ${data.direction.toLowerCase()}">${data.direction}</span></div>
+          <div style="margin-bottom:10px">${data.analysis}</div>
+          <div class="meta">
+            <div class="item"><b>Direction:</b> ${data.direction}</div>
+            <div class="item"><b>Confidence:</b> ${data.confidence}%</div>
+            <div class="item"><b>Source:</b> Uploaded chart</div>
+          </div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--muted)">${data.risk}</div>
+        `;
+        result.appendChild(card);
+      } catch (e) {
+        hideLoading(iv);
+        toast("Chart analysis failed");
+      }
+    };
+  }
+
+  /* ---------- Init ---------- */
+  loadMarkets("markets-grid", (m) => { selectedMarket = m; analyzeLive(m); });
+  loadMarkets("live-markets", (m) => { selectedMarket = m; analyzeLive(m); });
+</script>
+</body>
+</html>

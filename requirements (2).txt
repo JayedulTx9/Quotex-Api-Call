@@ -1,0 +1,3 @@
+# BNF AI Trading System
+# No external dependencies required — Python standard library only.
+# Railway start command: python app.py  (Railway sets $PORT automatically)
